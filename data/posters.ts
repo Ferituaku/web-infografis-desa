@@ -129,10 +129,10 @@ export const posterData: Poster[] = [
     longDescription:
       "Leaflet ini menjabarkan Standar Operasional Prosedur (SOP) yang harus diikuti untuk mitigasi bencana banjir. Mencakup langkah-langkah penting sebelum, saat, dan sesudah banjir untuk meminimalkan risiko dan dampak.",
     thumbnailPath:
-      "posters/SOP_banjir/Leaflet_SOP_Mitigasi_Banjir_page-0001.jpg",
+      "/posters/SOP_banjir/Leaflet_SOP_Mitigasi_Banjir_page-0001.jpg",
     imagePath: [
-      "posters/SOP_banjir/Leaflet_SOP_Mitigasi_Banjir_page-0001.jpg",
-      "posters/SOP_banjir/Leaflet_SOP_Mitigasi_Banjir_page-0002.jpg",
+      "/posters/SOP_banjir/Leaflet_SOP_Mitigasi_Banjir_page-0001.jpg",
+      "/posters/SOP_banjir/Leaflet_SOP_Mitigasi_Banjir_page-0002.jpg",
     ],
   },
   {

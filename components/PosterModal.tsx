@@ -1,6 +1,7 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback } from "react";
+import Image from "next/image";
 import { Poster } from "../types";
-import { X, ZoomIn, ChevronLeft, ChevronRight } from "lucide-react"; // Impor ikon navigasi
+import { X, ZoomIn, ChevronLeft, ChevronRight } from "lucide-react";
 
 interface PosterModalProps {
   poster: Poster;
@@ -9,32 +10,37 @@ interface PosterModalProps {
 
 const PosterModal: React.FC<PosterModalProps> = ({ poster, onClose }) => {
   const [isFullScreen, setIsFullScreen] = useState(false);
-  // State baru untuk melacak halaman/gambar yang aktif
   const [currentPageIndex, setCurrentPageIndex] = useState(0);
 
+  // Menggunakan 'imagePaths' agar lebih deskriptif
   const isMultiPage = poster.imagePath.length > 1;
   const currentImage = poster.imagePath[currentPageIndex];
 
-  // Fungsi navigasi
-  const handleNext = (e?: React.MouseEvent) => {
+  // FIX 2: Memoize fungsi dengan useCallback
+  const handleNext = useCallback((e?: React.MouseEvent) => {
     e?.stopPropagation();
     setCurrentPageIndex((prev) => (prev + 1) % poster.imagePath.length);
-  };
+  }, [poster.imagePath.length]);
 
-  const handlePrev = (e?: React.MouseEvent) => {
+  const handlePrev = useCallback((e?: React.MouseEvent) => {
     e?.stopPropagation();
     setCurrentPageIndex(
       (prev) => (prev - 1 + poster.imagePath.length) % poster.imagePath.length
     );
-  };
+  }, [poster.imagePath.length]);
 
   useEffect(() => {
     const handleEsc = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        isFullScreen ? setIsFullScreen(false) : onClose();
+        // FIX 1: Mengubah ternary menjadi if/else
+        if (isFullScreen) {
+          setIsFullScreen(false);
+        } else {
+          onClose();
+        }
       }
     };
-    // Tambahkan navigasi keyboard panah kanan/kiri
+    
     const handleKeyDown = (event: KeyboardEvent) => {
       if (isMultiPage) {
         if (event.key === "ArrowRight") handleNext();
@@ -51,9 +57,9 @@ const PosterModal: React.FC<PosterModalProps> = ({ poster, onClose }) => {
       window.removeEventListener("keydown", handleKeyDown);
       document.body.style.overflow = "auto";
     };
-  }, [onClose, isFullScreen, isMultiPage]);
+    // FIX 2: Menambahkan dependensi yang hilang
+  }, [onClose, isFullScreen, isMultiPage, handleNext, handlePrev]);
 
-  // Reset halaman ke 0 saat poster berubah
   useEffect(() => {
     setCurrentPageIndex(0);
   }, [poster]);
@@ -63,32 +69,24 @@ const PosterModal: React.FC<PosterModalProps> = ({ poster, onClose }) => {
     setIsFullScreen((v) => !v);
   };
 
-  // Komponen UI untuk navigasi, agar tidak duplikat kode
   const NavigationControls = ({ inFullScreen = false }) => (
     <>
       {isMultiPage && (
         <>
-          {/* Tombol Previous */}
           <button
             onClick={handlePrev}
-            className={`absolute top-1/2 left-2 md:left-4 -translate-y-1/2 p-2 rounded-full bg-black/40 text-white hover:bg-black/60 transition-all z-10 ${
-              inFullScreen ? "p-3" : "p-2"
-            }`}
+            className={`absolute top-1/2 left-2 md:left-4 -translate-y-1/2 p-2 rounded-full bg-black/40 text-white hover:bg-black/60 transition-all z-10 ${inFullScreen ? "p-3" : "p-2"}`}
             aria-label="Halaman Sebelumnya"
           >
             <ChevronLeft className={inFullScreen ? "w-7 h-7" : "w-6 h-6"} />
           </button>
-          {/* Tombol Next */}
           <button
             onClick={handleNext}
-            className={`absolute top-1/2 right-2 md:right-4 -translate-y-1/2 p-2 rounded-full bg-black/40 text-white hover:bg-black/60 transition-all z-10 ${
-              inFullScreen ? "p-3" : "p-2"
-            }`}
+            className={`absolute top-1/2 right-2 md:right-4 -translate-y-1/2 p-2 rounded-full bg-black/40 text-white hover:bg-black/60 transition-all z-10 ${inFullScreen ? "p-3" : "p-2"}`}
             aria-label="Halaman Berikutnya"
           >
             <ChevronRight className={inFullScreen ? "w-7 h-7" : "w-6 h-6"} />
           </button>
-          {/* Penunjuk Halaman */}
           <div className="absolute bottom-2 left-1/2 -translate-x-1/2 bg-black/50 text-white text-xs font-semibold px-2 py-1 rounded-full">
             {currentPageIndex + 1} / {poster.imagePath.length}
           </div>
@@ -118,31 +116,28 @@ const PosterModal: React.FC<PosterModalProps> = ({ poster, onClose }) => {
             <X className="w-6 h-6" />
           </button>
 
-          {/* Bagian Gambar Utama */}
           <div className="relative w-full md:w-1/2 h-64 md:h-auto bg-base-200 flex items-center justify-center group">
-            <img
-              src={currentImage} // Gunakan gambar yang aktif
+            {/* FIX 3: Mengganti <img> dengan <Image> */}
+            <Image
+              src={currentImage}
               alt={`Poster: ${poster.title}`}
-              className="w-full h-full object-contain cursor-pointer"
+              fill
+              sizes="(max-width: 768px) 50vw, 50vw"
+              className="object-contain cursor-pointer"
               onClick={toggleFullScreen}
             />
             <div
               onClick={toggleFullScreen}
               className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 cursor-pointer"
               aria-label="Perbesar gambar"
-              role="button"
             >
               <ZoomIn className="w-12 h-12 text-white" />
             </div>
-            {/* Tampilkan kontrol navigasi */}
             <NavigationControls />
           </div>
 
           <div className="w-full md:w-1/2 p-6 md:p-8 flex flex-col justify-center overflow-y-auto">
-            <h2
-              id="poster-title"
-              className="text-2xl lg:text-3xl font-extrabold text-content-strong mb-4"
-            >
+            <h2 id="poster-title" className="text-2xl lg:text-3xl font-extrabold text-content-strong mb-4">
               {poster.title}
             </h2>
             <p className="text-content leading-relaxed">
@@ -152,7 +147,6 @@ const PosterModal: React.FC<PosterModalProps> = ({ poster, onClose }) => {
         </div>
       </div>
 
-      {/* Tampilan Full Screen */}
       {isFullScreen && (
         <div
           className="fixed inset-0 bg-black/90 z-[60] flex items-center justify-center p-4 animate-fadeIn"
@@ -160,10 +154,7 @@ const PosterModal: React.FC<PosterModalProps> = ({ poster, onClose }) => {
           role="dialog"
         >
           <button
-            onClick={(e) => {
-              e.stopPropagation();
-              setIsFullScreen(false);
-            }}
+            onClick={(e) => { e.stopPropagation(); setIsFullScreen(false); }}
             className="absolute top-4 right-4 text-white/80 hover:text-white transition-colors z-20"
             aria-label="Tutup Tampilan Penuh"
           >
@@ -171,15 +162,17 @@ const PosterModal: React.FC<PosterModalProps> = ({ poster, onClose }) => {
           </button>
 
           <div
-            className="w-full h-full flex items-center justify-center relative" // Tambah 'relative'
+            className="w-full h-full flex items-center justify-center relative"
             onClick={(e) => e.stopPropagation()}
           >
-            <img
-              src={currentImage} // Gunakan gambar yang aktif
+            {/* FIX 4: Mengganti <img> dengan <Image> */}
+            <Image
+              src={currentImage}
               alt={`Poster: ${poster.title} (tampilan penuh)`}
-              className="max-w-full max-h-full object-contain block"
+              fill
+              sizes="100vw"
+              className="object-contain"
             />
-            {/* Tampilkan kontrol navigasi di mode fullscreen */}
             <NavigationControls inFullScreen={true} />
           </div>
         </div>
